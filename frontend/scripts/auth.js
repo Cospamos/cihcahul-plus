@@ -1,4 +1,5 @@
 import { getMe, getConfig, loginWithCredential, logout, errorText } from './api.js';
+import { t, getLang, hasExplicitChoice, setAutoLocale } from './i18n.js';
 
 let user = null;
 export const currentUser = () => user;
@@ -31,8 +32,8 @@ function renderAuth() {
   show($('.invalid_email_warning'), !user.canPost);
 }
 
-export async function initAuth(onChange) {
-  user = await getMe();
+export async function initAuth(onChange, preloaded) {
+  user = preloaded !== undefined ? preloaded : await getMe();
   renderAuth();
   if (onChange) onChange();
 
@@ -46,6 +47,12 @@ export async function initAuth(onChange) {
         callback: async ({ credential }) => {
           try {
             user = await loginWithCredential(credential);
+            // First sign-in: adopt the Google account language unless the visitor chose one.
+            if (!hasExplicitChoice() && user.locale && user.locale !== getLang()) {
+              setAutoLocale(user.locale);
+              location.reload();
+              return;
+            }
             renderAuth();
             if (onChange) onChange();
           } catch (e) {
@@ -55,10 +62,10 @@ export async function initAuth(onChange) {
         },
       });
       window.google.accounts.id.renderButton(holder, {
-        theme: 'filled_black', size: 'large', shape: 'pill', text: 'signin_with', locale: 'ru',
+        theme: 'filled_black', size: 'large', shape: 'pill', text: 'signin_with', locale: getLang(),
       });
     } catch {
-      holder.textContent = 'Вход через Google сейчас недоступен.';
+      holder.textContent = t('fb.google_unavailable');
     }
   }
 

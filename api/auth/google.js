@@ -5,6 +5,12 @@ const db = require('../../lib/db');
 
 const jwks = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'));
 
+const LOCALES = ['ru', 'ro', 'en'];
+const pickLocale = (l) => {
+  const code = String(l || '').slice(0, 2).toLowerCase();
+  return LOCALES.includes(code) ? code : null;
+};
+
 const safePhoto = (url) => {
   try {
     const u = new URL(url);
@@ -47,6 +53,7 @@ module.exports = route(['POST'], async (req, res) => {
   );
 
   const canPost = isAllowedEmail(p.email);
-  await setSession(res, { sub: p.sub, name, photo, canPost });
-  send(res, 200, { user: { name, photo, canPost } });
+  const locale = pickLocale(p.locale);
+  await setSession(res, { sub: p.sub, name, photo, canPost, locale });
+  send(res, 200, { user: { name, photo, canPost, locale } });
 });

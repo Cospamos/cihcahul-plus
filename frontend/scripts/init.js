@@ -1,12 +1,16 @@
+import { getMe } from './api.js';
 import { initAuth } from './auth.js';
 import { initListeners } from './listener.js';
+import { getLang, setAutoLocale, t, applyTranslations, mountLangSwitcher } from './i18n.js';
 
+// path -> [template, title key]. Long text pages ship one template per language
+// (<name>.ro.html / <name>.en.html next to the Russian <name>.html).
 const PAGES = {
-  '/': ['main_page', 'Cihcahul+ — расписание колледжа Iulia Hasdeu'],
-  '/feedback': ['feedback_page', 'Оставить отзыв — Cihcahul+'],
-  '/rules': ['rules_page', 'Правила отзывов — Cihcahul+'],
-  '/description': ['description_page', 'Описание — Cihcahul+'],
-  '/privacy': ['privacy_page', 'Политика конфиденциальности — Cihcahul+'],
+  '/': ['main_page', 'page.main'],
+  '/feedback': ['feedback_page', 'page.feedback'],
+  '/rules': ['rules_page', 'page.rules', true],
+  '/description': ['description_page', 'page.description', true],
+  '/privacy': ['privacy_page', 'page.privacy', true],
 };
 
 const loadCss = (href) => new Promise((resolve) => {
@@ -17,17 +21,33 @@ const loadCss = (href) => new Promise((resolve) => {
   document.head.append(link);
 });
 
-(async () => {
-  const path = location.pathname.replace(/\/+$/, '') || '/';
-  const [page, title] = PAGES[path] || PAGES['/'];
-  document.title = title;
+async function fetchTemplate(page, perLanguage) {
+  const lang = getLang();
+  if (perLanguage && lang !== 'ru') {
+    const res = await fetch(`/templates/${page}.${lang}.html`);
+    if (res.ok) return res.text();
+  }
+  return (await fetch(`/templates/${page}.html`)).text();
+}
 
-  const [res] = await Promise.all([fetch(`/templates/${page}.html`), loadCss(`/templates/${page}.css`)]);
+(async () => {
+  // Language: explicit choice > Google account language > browser > Russian.
+  const user = await getMe();
+  setAutoLocale(user && user.locale);
+
+  const path = location.pathname.replace(/\/+$/, '') || '/';
+  const [page, titleKey, perLanguage] = PAGES[path] || PAGES['/'];
+  document.title = t(titleKey);
+
+  const [html] = await Promise.all([fetchTemplate(page, perLanguage), loadCss(`/templates/${page}.css`)]);
   await loadCss('/desktop.css'); // after the page CSS so its overrides win
+
   const content = document.querySelector('content');
-  content.innerHTML = await res.text();
+  content.innerHTML = html;
+  applyTranslations(content);
+  mountLangSwitcher();
   content.style.opacity = 1;
 
   initListeners();
-  initAuth(() => document.dispatchEvent(new CustomEvent('auth-changed')));
+  initAuth(() => document.dispatchEvent(new CustomEvent('auth-changed')), user);
 })();

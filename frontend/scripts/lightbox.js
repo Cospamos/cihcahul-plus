@@ -1,3 +1,5 @@
+import { t } from './i18n.js';
+
 // Click a screenshot on the landing page -> full-screen preview with prev/next.
 export function initLightbox() {
   const imgs = [...$$('.visual_example_container img')];
@@ -12,12 +14,12 @@ export function initLightbox() {
     overlay.className = 'lightbox';
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
-    overlay.setAttribute('aria-label', 'Просмотр изображения');
+    overlay.setAttribute('aria-label', t('lb.title'));
     overlay.innerHTML = `
-      <button class="lb_close" aria-label="Закрыть"><i class="fa-solid fa-xmark"></i></button>
-      <button class="lb_nav lb_prev" aria-label="Предыдущее"><i class="fa-solid fa-chevron-left"></i></button>
+      <button class="lb_close" aria-label="${t('lb.close')}"><i class="fa-solid fa-xmark"></i></button>
+      <button class="lb_nav lb_prev" aria-label="${t('lb.prev')}"><i class="fa-solid fa-chevron-left"></i></button>
       <img class="lb_img" alt="">
-      <button class="lb_nav lb_next" aria-label="Следующее"><i class="fa-solid fa-chevron-right"></i></button>
+      <button class="lb_nav lb_next" aria-label="${t('lb.next')}"><i class="fa-solid fa-chevron-right"></i></button>
       <p class="lb_counter"></p>`;
     document.body.append(overlay);
 
@@ -41,7 +43,7 @@ export function initLightbox() {
     const src = imgs[index];
     const big = overlay.querySelector('.lb_img');
     big.src = src.currentSrc || src.src;
-    big.alt = src.alt || `Скриншот ${index + 1}`;
+    big.alt = src.alt;
     overlay.querySelector('.lb_counter').textContent = `${index + 1} / ${imgs.length}`;
     const single = imgs.length < 2;
     overlay.querySelectorAll('.lb_nav').forEach((b) => { b.style.display = single ? 'none' : ''; });
@@ -80,9 +82,10 @@ export function initLightbox() {
   }
 
   imgs.forEach((img, i) => {
+    img.alt = t('main.shot', { n: i + 1 });
     img.tabIndex = 0;
     img.setAttribute('role', 'button');
-    img.setAttribute('aria-label', `Открыть скриншот ${i + 1}`);
+    img.setAttribute('aria-label', t('main.shot_open', { n: i + 1 }));
     img.style.cursor = 'zoom-in';
     img.on('click', () => open(i));
     img.on('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(i); } });

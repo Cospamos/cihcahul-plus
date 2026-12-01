@@ -3,20 +3,20 @@
   <img src="/assets/decor2.svg">
 </decor>
 <div class="back_container">
-  <a href="/" class="back"><i class="fa-solid fa-arrow-left"></i></a>
+  <a href="/" class="back" data-i18n-attr="aria-label:common.back" aria-label="Назад"><i class="fa-solid fa-arrow-left"></i></a>
 </div>
 <main>
   <header>
     <img src="/assets/ico.svg">
     <div class="text_info">
       <h2>Cihcahul+</h2>
-      <p>Оцените приложение</p>
+      <p data-i18n="fb.subtitle">Оцените приложение</p>
     </div>
-    <button class="publish">Опубликовать</button>
+    <button class="publish" data-i18n="fb.publish">Опубликовать</button>
   </header>
   <div class="unknown_user">
-    <h3><i class="fa-solid fa-circle-info"></i> Вы не вошли</h3>
-    <p>Чтобы оставить отзыв, войдите через Google.</p>
+    <h3><i class="fa-solid fa-circle-info"></i> <span data-i18n="fb.unknown_title">Вы не вошли</span></h3>
+    <p data-i18n="fb.unknown_text">Чтобы оставить отзыв, войдите через Google.</p>
     <div id="google_signin"></div>
   </div>
   <div class="known_user">
@@ -29,12 +29,12 @@
     </div>
     <div class="invalid_email_warning">
       <i class="fa-solid fa-circle-info"></i>
-      <p>Этот адрес электронной почты не поддерживается. Используйте email с окончанием @elev.cihcahul.md.</p>
+      <p data-i18n="fb.bad_domain">Этот адрес электронной почты не поддерживается. Используйте email с окончанием @elev.cihcahul.md.</p>
     </div>
     <div class="text_info">
-      <p>Отзыв виден всем вместе с вашим именем и фото из аккаунта Google. Почта и другие данные не публикуются.</p>
-      <a href="/rules">Подробнее...</a>
-      <button class="logout" type="button">Выйти</button>
+      <p data-i18n="fb.public_note">Отзыв виден всем вместе с вашим именем и фото из аккаунта Google. Почта и другие данные не публикуются.</p>
+      <a href="/rules" data-i18n="fb.more">Подробнее...</a>
+      <button class="logout" type="button" data-i18n="fb.logout">Выйти</button>
     </div>
   </div>
   <div class="feedback_react_stars">
@@ -46,33 +46,33 @@
   </div>
   <p class="form_error" role="alert"></p>
   <div class="feedback_text_content_container">
-    <textarea maxlength="500" placeholder="Поделитесь впечатлениями (необязательно)"
+    <textarea maxlength="500" data-i18n-attr="placeholder:fb.placeholder" placeholder="Поделитесь впечатлениями (необязательно)"
       class="feedback_text_content"></textarea>
     <p>0/500</p>  
   </div>
   <div class="feedback_choice_content_container">
-    <p>Поделитесь своим мнением (по желанию)</p>
+    <p data-i18n="fb.optional">Поделитесь своим мнением (по желанию)</p>
     <div class="choices_container">
       <div class="choice">
         <div class="text_info">
-          <p>Приложение <b>работает в офлайн-режиме?</b></p>
-          <button>Очистить</button>
+          <p data-i18n-html="fb.q_offline">Приложение <b>работает в офлайн-режиме?</b></p>
+          <button data-i18n="fb.clear">Очистить</button>
         </div>
         <div class="actions">
-          <button>Да</button>
-          <button>Не знаю</button>
-          <button>Нет</button>
+          <button data-i18n="fb.opt_yes">Да</button>
+          <button data-i18n="fb.opt_unknown">Не знаю</button>
+          <button data-i18n="fb.opt_no">Нет</button>
         </div>  
       </div>
       <div class="choice">
         <div class="text_info">
-          <p>В приложении <b>интуитивно понятный дизайн?</b></p>
-          <button>Очистить</button>
+          <p data-i18n-html="fb.q_design">В приложении <b>интуитивно понятный дизайн?</b></p>
+          <button data-i18n="fb.clear">Очистить</button>
         </div>
         <div class="actions">
-          <button>Да</button>
-          <button>Не знаю</button>
-          <button>Нет</button>
+          <button data-i18n="fb.opt_yes">Да</button>
+          <button data-i18n="fb.opt_unknown">Не знаю</button>
+          <button data-i18n="fb.opt_no">Нет</button>
         </div>
       </div>
     </div>

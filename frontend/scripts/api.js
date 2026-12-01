@@ -29,14 +29,8 @@ export const deleteMyFeedback = () => call('/api/feedbacks', { method: 'DELETE' 
 export const vote = (id, value) =>
   call(`/api/feedbacks/${encodeURIComponent(id)}/vote`, { method: 'POST', body: { value } });
 
-export const ERRORS = {
-  login_required: 'Войдите через Google, чтобы продолжить.',
-  wrong_domain: 'Отзывы могут оставлять только пользователи с почтой @elev.cihcahul.md.',
-  contacts_not_allowed: 'В отзыве нельзя указывать ссылки, email и телефоны.',
-  text_too_long: 'Отзыв слишком длинный (максимум 500 символов).',
-  bad_stars: 'Выберите оценку от 1 до 5 звёзд.',
-  own_review: 'Нельзя оценивать собственный отзыв.',
-  invalid_token: 'Не удалось подтвердить вход через Google. Попробуйте ещё раз.',
-  email_not_verified: 'Почта Google не подтверждена.',
-};
-export const errorText = (e) => ERRORS[e && e.code] || 'Что-то пошло не так. Попробуйте позже.';
+import { t } from './i18n.js';
+
+const KNOWN = ['login_required', 'wrong_domain', 'contacts_not_allowed', 'text_too_long',
+  'bad_stars', 'own_review', 'invalid_token', 'email_not_verified'];
+export const errorText = (e) => t(KNOWN.includes(e && e.code) ? `err.${e.code}` : 'err.generic');

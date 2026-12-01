@@ -1,4 +1,5 @@
 import { currentUser } from './auth.js';
+import { t, pluralKey } from './i18n.js';
 import { initLightbox } from './lightbox.js';
 import {
   saveFeedback, getFeedbacks, vote, deleteMyFeedback, errorText,
@@ -6,13 +7,6 @@ import {
 
 const STAR = '/assets/star.svg';
 const STAR_FILL = '/assets/star_fill.svg';
-
-const plural = (n, one, few, many) => {
-  const m10 = n % 10, m100 = n % 100;
-  if (m10 === 1 && m100 !== 11) return one;
-  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
-  return many;
-};
 
 const fillStars = (imgs, n) => imgs.forEach((img, i) => { img.src = i < n ? STAR_FILL : STAR; });
 
@@ -43,7 +37,7 @@ function renderCards(items, onChange) {
   if (!items.length) {
     const empty = document.createElement('p');
     empty.className = 'empty_feedbacks';
-    empty.textContent = 'Отзывов пока нет. Будьте первым!';
+    empty.textContent = t('main.no_reviews');
     container.append(empty);
     return;
   }
@@ -73,19 +67,22 @@ function renderCards(items, onChange) {
 
     if (item.agree > 0) {
       card.querySelector('.review_helpful').textContent =
-        `${item.agree} ${plural(item.agree, 'человек считает', 'человека считают', 'человек считают')} этот отзыв полезным`;
+        t(`review.helpful_${pluralKey(item.agree)}`, { n: item.agree });
     }
 
     if (item.mine) {
       const del = document.createElement('button');
       del.className = 'review_delete';
-      del.textContent = 'Удалить мой отзыв';
+      del.textContent = t('review.delete');
       del.on('click', async () => { await deleteMyFeedback().catch(() => {}); onChange(); });
       card.append(del);
     } else if (me && me.canPost) {
       const pull = document.createElement('div');
       pull.className = 'review_pull';
-      pull.innerHTML = '<p>Был ли этот отзыв полезен?</p><button class="yes">Да</button><button class="no">Нет</button>';
+      pull.innerHTML = '<p></p><button class="yes"></button><button class="no"></button>';
+      pull.querySelector('p').textContent = t('review.helpful_q');
+      pull.querySelector('.yes').textContent = t('review.yes');
+      pull.querySelector('.no').textContent = t('review.no');
       const yes = pull.querySelector('.yes'), no = pull.querySelector('.no');
       if (item.myVote === 'agree') yes.classList.add('active');
       if (item.myVote === 'disagree') no.classList.add('active');
@@ -108,7 +105,7 @@ async function loadFeedbacks() {
     renderCards(items, loadFeedbacks);
   } catch {
     const c = $('.feedback_cards');
-    if (c) c.textContent = 'Не удалось загрузить отзывы.';
+    if (c) c.textContent = t('main.load_failed');
   }
 }
 
