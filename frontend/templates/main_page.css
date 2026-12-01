@@ -136,6 +136,10 @@ header .text_info p {
   text-decoration: none;
 }
 
+.description_container a[href="/description"] {
+  margin-left: auto;
+}
+
 .description_container a i {
   color: #fff;
   transform: rotate(180deg);
