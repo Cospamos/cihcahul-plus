@@ -11,6 +11,7 @@ const PAGES = {
   '/rules': ['rules_page', 'page.rules', true],
   '/description': ['description_page', 'page.description', true],
   '/privacy': ['privacy_page', 'page.privacy', true],
+  '/terms': ['terms_page', 'page.terms', true],
 };
 
 const loadCss = (href) => new Promise((resolve) => {
