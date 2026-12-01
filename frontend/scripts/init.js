@@ -23,6 +23,7 @@ const loadCss = (href) => new Promise((resolve) => {
   document.title = title;
 
   const [res] = await Promise.all([fetch(`/templates/${page}.html`), loadCss(`/templates/${page}.css`)]);
+  await loadCss('/desktop.css'); // after the page CSS so its overrides win
   const content = document.querySelector('content');
   content.innerHTML = await res.text();
   content.style.opacity = 1;
