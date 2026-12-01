@@ -39,6 +39,13 @@ a:focus-visible, button:focus-visible, textarea:focus-visible, .feedback_react_s
 
   header { padding-left: 0; padding-right: 0; left: 48px; right: 48px; }
 
+  /* Landing-page brand header: the logo straddles the card's top edge, so only its lower
+     half (~55px) is inside the card. The name block must fit into that half, otherwise it
+     crosses the edge. main's larger desktop line-height used to make it taller. */
+  header.brand .text_info { line-height: 1.15; padding-bottom: 8px; }
+  header.brand .text_info .name { font-size: 28px; line-height: 1.15; }
+  header.brand .text_info p { transform: none; font-size: 15px; line-height: 1.15; }
+
   /* Landing page */
   .download_container { justify-content: flex-start; }
   .download_container a { padding: 10px 36px; font-size: 18px; }
