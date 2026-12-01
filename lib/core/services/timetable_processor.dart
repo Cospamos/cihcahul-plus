@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:cihcahul_plus/core/models/lesson_time.dart';
 import 'package:cihcahul_plus/core/models/timetable_day.dart';
+import 'package:cihcahul_plus/core/services/lesson_image_registry.dart';
 import 'package:cihcahul_plus/core/services/reactive_store.dart';
 import 'package:cihcahul_plus/core/services/timetable_service.dart';
 import 'package:cihcahul_plus/core/utils/converter.dart';
@@ -113,6 +114,7 @@ class TimetableProcessor {
       "teacher" => await TimetableService().getTeacherTimetableFronApi(),
       _ => await TimetableService().getStudentTimetableFromApi(),
     };
+    _assignImages(timetableType, days);
     List<List<List<List<String>>>> timetable = [];
 
     for (var day in days) {
@@ -126,7 +128,7 @@ class TimetableProcessor {
         subjectMap.forEach((subject, entry) {
           lessonList.add([
             interval,
-            Converter.subjectToAbbreviation(subject),
+            subject,
             entry.teacher,
             entry.classroom.toString(),
             entry.weeks.toString(),
@@ -145,6 +147,7 @@ class TimetableProcessor {
     int dayIdx,
   ) async {
     final days = await TimetableService().getTeacherTimetableFronApi();
+    _assignImages("teacher", days);
     final day = days[dayIdx].slots;
     List<List<List<String>>> lessons = [];
 
@@ -155,7 +158,7 @@ class TimetableProcessor {
       for (final entry in day[interval]!.values) {
         intervals.add([
           interval,
-          Converter.subjectToAbbreviation(subject),
+          subject,
           entry.teacher,
           entry.classroom.toString(),
           entry.weeks.toString(),
@@ -171,6 +174,7 @@ class TimetableProcessor {
     int dayIdx,
   ) async {
     final days = await TimetableService().getStudentTimetableFromApi();
+    _assignImages("student", days);
     List<List<List<String>>> timeIntervalList = [];
     final lessons = days[dayIdx].slots;
 
@@ -325,5 +329,16 @@ class TimetableProcessor {
       }
     }
     return futureLesson;
+  }
+
+  /// Pins a tile to every subject of the timetable the UI is about to show.
+  /// Keyed by class/teacher id only, so switching group or language filters
+  /// never changes the pictures.
+  void _assignImages(String? timetableType, List<TimetableDay> days) {
+    final service = TimetableService();
+    final listKey = timetableType == "teacher"
+        ? "teacher:${service.teacherId ?? '-40'}"
+        : "student:${service.classroomId ?? '-68'}";
+    LessonImageRegistry.assign(listKey, days);
   }
 }

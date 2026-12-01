@@ -78,14 +78,7 @@ dev_dependencies:
 # The following section is specific to Flutter packages.
 flutter:
   assets:
-    - assets/blob1.png
-    - assets/blob2.png
-    - assets/blob3.png
-    - assets/blob4.png
-    - assets/blob5.png
-    - assets/blob6.png
-    - assets/blob7.png
-    - assets/blob8.png
+    - assets/lessons/
     - assets/decor1.png
     - assets/decor2.png
     - assets/decor3.png

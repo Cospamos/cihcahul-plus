@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cihcahul_plus/core/models/variable.dart';
+import 'package:cihcahul_plus/core/services/lesson_image_registry.dart';
 import 'package:cihcahul_plus/core/services/localization_service.dart';
 import 'package:cihcahul_plus/core/services/reactive_store.dart';
 import 'package:cihcahul_plus/core/services/timetable_processor.dart';
@@ -12,7 +13,6 @@ import 'package:cihcahul_plus/ui/widgets/headinfo_container.dart';
 import 'package:cihcahul_plus/ui/widgets/vacation_notice.dart';
 import 'package:expandable_page_view/expandable_page_view.dart';
 import 'package:flutter/material.dart';
-import 'package:cihcahul_plus/ui/templates/TimetableTemplate/common/image_handler.dart';
 
 class TimetableContainer extends StatefulWidget {
   const TimetableContainer({super.key});
@@ -74,10 +74,6 @@ class _TimetableContainerState extends State<TimetableContainer> {
                     ...List.generate(intervals.length, (i) {
                       final lessons = intervals[i];
                       final interval = lessons.first[0];
-                      List<Widget> images = ImageHandler.getImageList(
-                        lessons.length,
-                      );
-                      int idx = -1;
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -94,10 +90,11 @@ class _TimetableContainerState extends State<TimetableContainer> {
                             ),
                           ),
                           ...lessons.map((data) {
-                            idx++;
                             return LessonContainer(
-                              image: images[idx],
-                              subject: data[1],
+                              image: Image.asset(
+                                LessonImageRegistry.imageFor(data[1]),
+                              ),
+                              subject: Converter.subjectToAbbreviation(data[1]),
                               teacher: data[2],
                               classroom: data[3],
                               weeks: data[4],
@@ -302,7 +299,6 @@ class DayPage extends StatefulWidget {
 class _DayPageState extends State<DayPage> with AutomaticKeepAliveClientMixin {
   List<List<List<String>>>? _data;
   bool _hasError = false;
-  List<List<Widget>> _imagesPerInterval = [];
   late Future<List<List<List<String>>>> _future;
 
   @override
@@ -329,7 +325,6 @@ class _DayPageState extends State<DayPage> with AutomaticKeepAliveClientMixin {
           if (mounted) {
             setState(() {
               _data = data;
-              _initImages(data);
             });
           }
         })
@@ -340,31 +335,6 @@ class _DayPageState extends State<DayPage> with AutomaticKeepAliveClientMixin {
             });
           }
         });
-  }
-
-  @override
-  void didUpdateWidget(covariant DayPage oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.parity != widget.parity && _data != null) {
-      setState(() {
-        _initImages(_data!);
-      });
-    }
-  }
-
-  void _initImages(List<List<List<String>>> intervals) {
-    _imagesPerInterval = List.generate(intervals.length, (i) {
-      final lessons = intervals[i];
-      final visibleLessons = lessons.where((data) {
-        final weeksStr = data[4];
-        final weeks = int.tryParse(weeksStr) ?? 0;
-        return weeks == 0 || weeks == widget.parity;
-      }).toList();
-      if (visibleLessons.isEmpty) {
-        return [];
-      }
-      return ImageHandler.getImageList(visibleLessons.length);
-    });
   }
 
   @override
@@ -427,8 +397,6 @@ class _DayPageState extends State<DayPage> with AutomaticKeepAliveClientMixin {
         }
 
         final interval = visibleLessons.first[0];
-        final images = _imagesPerInterval[i];
-        int idx = -1;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -442,9 +410,8 @@ class _DayPageState extends State<DayPage> with AutomaticKeepAliveClientMixin {
               ),
             ),
             ...visibleLessons.map((data) {
-              idx++;
               return LessonContainer(
-                image: images[idx],
+                image: Image.asset(LessonImageRegistry.imageFor(data[1])),
                 subject: Converter.subjectToAbbreviation(data[1]),
                 teacher: data[2],
                 classroom: data[3],
