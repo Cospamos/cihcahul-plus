@@ -1,194 +1,204 @@
-import { 
-  isCorrectDomain, 
-  saveFeedback, 
-  getFeedbacks, 
-  changeAgreeParam, 
-  changeDisagreeParam, 
-  getGoogleSub,
-} from "./firebase.js";
+import { currentUser } from './auth.js';
+import {
+  saveFeedback, getFeedbacks, vote, deleteMyFeedback, errorText,
+} from './api.js';
 
-const _createFeedbackCards = async () => {
-  const choices_container = document.querySelector(".feedback_cards");
-  if (!choices_container) return;
+const STAR = '/assets/star.svg';
+const STAR_FILL = '/assets/star_fill.svg';
 
-  const data = await getFeedbacks()
-  data.forEach(async (item) => {
-    if (!item.text) return;
+const plural = (n, one, few, many) => {
+  const m10 = n % 10, m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return one;
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
+  return many;
+};
 
-    const feedback_card = document.createElement("div");
-    choices_container.append(feedback_card)
-    feedback_card.className = "feedback_card";
-    feedback_card.innerHTML += `
-    <div class="user">
-      <div class="icon">
-        <i class="fa-solid fa-user"></i>
-        <img src="">
-      </div>
-      <h3 class="name"></h3>
-    </div>
-    <div class="rating_info">
-      <div class="rating_sars">
-        <img src="assets/star.svg">
-        <img src="assets/star.svg">
-        <img src="assets/star.svg">
-        <img src="assets/star.svg">
-        <img src="assets/star.svg">
-      </div>
-      <p class="date"></p>
-    </div>
-    <div class="review_text"></div>
-    <div class="review_helpful"></div>`
+const fillStars = (imgs, n) => imgs.forEach((img, i) => { img.src = i < n ? STAR_FILL : STAR; });
 
-    const d = item.createdAt.toDate()
-    const formatted =
-      String(d.getDate()).padStart(2, '0') + '.' +
-      String(d.getMonth() + 1).padStart(2, '0') + '.' +
-      d.getFullYear();
+const fmtDate = (iso) => {
+  const d = new Date(iso);
+  return [String(d.getDate()).padStart(2, '0'), String(d.getMonth() + 1).padStart(2, '0'), d.getFullYear()].join('.');
+};
 
-    feedback_card.querySelector(".icon img").src = item.photoURL;
-    feedback_card.querySelector(".name").textContent = item.userName;
-    feedback_card.querySelector(".review_text").textContent = item.text;
-    feedback_card.querySelector(".date").textContent = formatted;
-    feedback_card.querySelector(".review_text").textContent = item.text;
+/* ---------- main page: summary + review cards ---------- */
 
-    for (let i = 0; i < item.stars; i++) {
-      feedback_card.querySelectorAll(".rating_sars img")[i].src = "../assets/star_fill.svg"
-    }
-
-    if (item.agree > 1) {
-      feedback_card.querySelector(".review_helpful").textContent = 
-        `${item.agree} человека считают этот отзыв полезным`
-    } else if (item.agree > 0) {
-      feedback_card.querySelector(".review_helpful").textContent = 
-        `${item.agree} человек считает этот отзыв полезным`
-    }
-
-    const googleSub = await getGoogleSub();
-    if (item.googleSub != googleSub) {
-      feedback_card.innerHTML += `
-      <div class="review_pull">
-        <p>Был ли этот отзыв полезен?</p>
-        <button class="yes">Да</button>
-        <button class="no">Нет</button>
-      </div>`
-
-      feedback_card.querySelector("button.yes").on("click", () => {
-        changeAgreeParam(item.id);
-      })
-
-      feedback_card.querySelector("button.no").on("click", () => {
-        changeDisagreeParam(item.id);
-      })
-    } 
-  })
+function renderSummary(stats) {
+  const box = $('.graph_container');
+  if (!box) return;
+  box.querySelector('.ratting_summary h1').textContent = stats.total ? stats.avg.toFixed(1) : '—';
+  box.querySelector('.feedbacks_cnt').textContent = stats.total;
+  fillStars([...box.querySelectorAll('.rating_sars img')], Math.round(stats.avg));
+  const bars = [...box.querySelectorAll('.review_distribution .progress')].reverse(); // 1..5
+  bars.forEach((bar, i) => {
+    bar.style.width = stats.total ? `${(stats.distribution[i] / stats.total) * 100}%` : '0%';
+  });
 }
 
-const _setreViewDistribution = async () => {
-  const graphContainer = document.querySelector(".graph_container")
-  if (!graphContainer) return;
+function renderCards(items, onChange) {
+  const container = $('.feedback_cards');
+  if (!container) return;
+  container.replaceChildren();
 
-  const data = await getFeedbacks()
-  let sumStars = 0;
-  let sumByType = [0, 0, 0, 0, 0];
-
-  data.forEach(item => {
-    sumStars += Number(item.stars);
-    sumByType[Number(item.stars) - 1] += 1;
-  })
-
-  const mediaStars = sumStars / data.length;
-  
-  graphContainer.querySelector(".ratting_summary h1").textContent = mediaStars.toFixed(1);
-  graphContainer.querySelector(".feedbacks_cnt").textContent = data.length;
-  
-  const stars = graphContainer.querySelectorAll(".rating_sars img")
-  for (let i = 0; i < Math.floor(mediaStars); i++) {
-    stars[i].src = "../assets/star_fill.svg";
+  if (!items.length) {
+    const empty = document.createElement('p');
+    empty.className = 'empty_feedbacks';
+    empty.textContent = 'Отзывов пока нет. Будьте первым!';
+    container.append(empty);
+    return;
   }
 
-  const progress = [...graphContainer.querySelectorAll(".review_distribution .progress")].reverse();
-  for (let i = 0; i < sumByType.length; i++) {
-    progress[i].style.width = `${(sumByType[i] / data.length) * 100}%`
-  }
-} 
+  const me = currentUser();
+  items.forEach((item) => {
+    const card = document.createElement('div');
+    card.className = 'feedback_card';
+    card.innerHTML = `
+      <div class="user">
+        <div class="icon"><i class="fa-solid fa-user"></i><img alt="" referrerpolicy="no-referrer"></div>
+        <h3 class="name"></h3>
+      </div>
+      <div class="rating_info">
+        <div class="rating_sars">${`<img src="${STAR}" alt="">`.repeat(5)}</div>
+        <p class="date"></p>
+      </div>
+      <div class="review_text"></div>
+      <div class="review_helpful"></div>`;
 
-export const initListeners = () =>  {
-  const stars = $$(".feedback_react_stars img");
-  const params = new URLSearchParams(window.location.search);
-  const publish = $(".publish");
-  const is_correct_domain = isCorrectDomain()
+    const photo = card.querySelector('.icon img');
+    if (item.photo) photo.src = item.photo; else photo.remove();
+    card.querySelector('.name').textContent = item.name;
+    card.querySelector('.review_text').textContent = item.text;
+    card.querySelector('.date').textContent = fmtDate(item.createdAt);
+    fillStars([...card.querySelectorAll('.rating_sars img')], item.stars);
 
-  let star_idx = params.get("star");
-  let feedback_text_content = ""
-  
-  let last_choices = {};
-  
-  _createFeedbackCards();
-  _setreViewDistribution();
-  if (!star_idx && publish && !is_correct_domain) publish.style.color = "var(--secondary-text-color)"
-
-  for (let i = 0; i < star_idx; i++)
-    stars[i].src = "../assets/star_fill.svg";
-  
-  stars.forEach((el, idx) => {
-    el.on("click", () => {
-      const is_correct_domain = isCorrectDomain()
-      for (let i = 0; i < stars.length; i++) {
-        stars[i].src = (i <= idx) ? 
-          "../assets/star_fill.svg" : "../assets/star.svg"
-
-        if (!location.pathname.includes("/feedback")) {
-          window.location.href = `/feedback?star=${idx+1}`;
-        }
-      }
-      star_idx = idx;
-      if (publish && is_correct_domain) publish.style.color = "var(--text-color-variation)"
-    })
-  })
-
-  publish.on("click", async () => { 
-    const is_correct_domain = isCorrectDomain()
-    if (Number(star_idx)+1 > 0 && is_correct_domain) {
-      const res = await saveFeedback(Number(star_idx)+1, feedback_text_content, last_choices)
-      if (res.success) {
-        window.location.href = "/";
-      }
+    if (item.agree > 0) {
+      card.querySelector('.review_helpful').textContent =
+        `${item.agree} ${plural(item.agree, 'человек считает', 'человека считают', 'человек считают')} этот отзыв полезным`;
     }
-  })
 
-  const textArea = $(".feedback_text_content_container textarea");
-  const counter = $(".feedback_text_content_container p")
+    if (item.mine) {
+      const del = document.createElement('button');
+      del.className = 'review_delete';
+      del.textContent = 'Удалить мой отзыв';
+      del.on('click', async () => { await deleteMyFeedback().catch(() => {}); onChange(); });
+      card.append(del);
+    } else if (me && me.canPost) {
+      const pull = document.createElement('div');
+      pull.className = 'review_pull';
+      pull.innerHTML = '<p>Был ли этот отзыв полезен?</p><button class="yes">Да</button><button class="no">Нет</button>';
+      const yes = pull.querySelector('.yes'), no = pull.querySelector('.no');
+      if (item.myVote === 'agree') yes.classList.add('active');
+      if (item.myVote === 'disagree') no.classList.add('active');
+      const send = (value) => async () => {
+        try { await vote(item.id, item.myVote === value ? null : value); onChange(); } catch { /* ignore */ }
+      };
+      yes.on('click', send('agree'));
+      no.on('click', send('disagree'));
+      card.append(pull);
+    }
+    container.append(card);
+  });
+}
 
-  textArea.on('input', () => {
-    counter.textContent = `${textArea.value.length}/500`
-    feedback_text_content = textArea.value;
-  })
+async function loadFeedbacks() {
+  if (!$('.graph_container') && !$('.feedback_cards')) return;
+  try {
+    const { stats, items } = await getFeedbacks();
+    renderSummary(stats);
+    renderCards(items, loadFeedbacks);
+  } catch {
+    const c = $('.feedback_cards');
+    if (c) c.textContent = 'Не удалось загрузить отзывы.';
+  }
+}
 
-  const choices = $$(".choice");
-  const dots = $$(".dot");
+/* ---------- feedback form ---------- */
 
+function initForm(stars) {
+  const publish = $('.publish');
+  const textArea = $('.feedback_text_content_container textarea');
+  const counter = $('.feedback_text_content_container p');
+  const errorBox = $('.form_error');
+  if (!publish || !textArea) return;
+
+  const params = new URLSearchParams(location.search);
+  let rating = Math.min(5, Math.max(0, parseInt(params.get('star'), 10) || 0));
+  const choices = {};
+
+  const canPublish = () => {
+    const u = currentUser();
+    return !!(u && u.canPost && rating > 0);
+  };
+  const refresh = () => {
+    fillStars(stars, rating);
+    publish.classList.toggle('ready', canPublish());
+  };
+  const showError = (msg) => {
+    if (!errorBox) return;
+    errorBox.textContent = msg || '';
+    errorBox.style.display = msg ? 'block' : 'none';
+  };
+
+  stars.forEach((el, idx) => el.on('click', () => { rating = idx + 1; refresh(); }));
+  document.addEventListener('auth-changed', refresh);
+  refresh();
+
+  textArea.on('input', () => { counter.textContent = `${textArea.value.length}/500`; });
+
+  publish.on('click', async () => {
+    showError('');
+    if (!currentUser()) return showError(errorText({ code: 'login_required' }));
+    if (!currentUser().canPost) return showError(errorText({ code: 'wrong_domain' }));
+    if (rating < 1) return showError(errorText({ code: 'bad_stars' }));
+    publish.disabled = true;
+    try {
+      await saveFeedback(rating, textArea.value, choices);
+      location.href = '/';
+    } catch (e) {
+      showError(errorText(e));
+      publish.disabled = false;
+    }
+  });
+
+  // Optional yes / don't know / no questions
+  const items = $$('.choice');
+  const dots = $$('.dot');
+  const keys = ['offline', 'design'];
+  const values = ['true', 'unknown', 'false'];
   const observer = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        const index = [...choices].indexOf(entry.target);
-        dots.forEach(d => d.classList.remove("active"));
-        dots[index].classList.add("active");
-      }
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      const i = [...items].indexOf(entry.target);
+      dots.forEach((d) => d.classList.remove('active'));
+      if (dots[i]) dots[i].classList.add('active');
     });
   }, { threshold: 0.6 });
-  choices.forEach(el => observer.observe(el));
-  
-  
-  choices.forEach((choice, idx) => {
-    const action_buttons = choice.querySelectorAll(".actions button");
-    const button_id = ["true", "unknown", "false"]
-    last_choices[idx] = last_choices[idx] || {}
-    action_buttons.forEach((el, i) => {
-      el.on("click", () => {
-        if (last_choices[idx].el) last_choices[idx].el.classList.remove("active")
-        el.classList.add("active")
-        last_choices[idx] = {el: el, id: button_id[i]}
-      })
-    })
-  })
+
+  items.forEach((choice, idx) => {
+    observer.observe(choice);
+    const buttons = choice.querySelectorAll('.actions button');
+    const clear = choice.querySelector('.text_info button');
+    buttons.forEach((btn, i) => btn.on('click', () => {
+      buttons.forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      choices[keys[idx]] = values[i];
+    }));
+    if (clear) clear.on('click', () => {
+      buttons.forEach((b) => b.classList.remove('active'));
+      delete choices[keys[idx]];
+    });
+  });
+}
+
+export function initListeners() {
+  const stars = [...$$('.feedback_react_stars img')];
+
+  // On the landing page a star click jumps to the form with that rating.
+  if (!$('.publish')) {
+    stars.forEach((el, idx) => el.on('click', () => { location.href = `/feedback?star=${idx + 1}`; }));
+  } else {
+    initForm(stars);
+  }
+
+  loadFeedbacks();
+  document.addEventListener('auth-changed', loadFeedbacks);
 }

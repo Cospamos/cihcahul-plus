@@ -1,19 +1,15 @@
 {
   "name": "cihcahul_plus_site",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Cihcahul+ landing page and reviews (Vercel + Postgres + Google sign-in)",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "vercel dev",
+    "migrate": "node scripts/migrate.js"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs",
+  "engines": { "node": ">=20" },
   "dependencies": {
-    "connect-livereload": "^0.6.1",
-    "dotenv": "^17.3.1",
-    "express": "^5.2.1",
-    "livereload": "^0.10.3"
+    "jose": "^5.9.6",
+    "pg": "^8.13.1"
   }
 }

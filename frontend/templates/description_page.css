@@ -48,3 +48,21 @@ main a {
   color: var(--text-color-variation);
   text-decoration: none;
 }
+.back_container {
+  width: 100%;
+  display: flex;
+  padding: 25px;
+}
+
+.back_container a {
+  width: 40px;
+  aspect-ratio: 1/1;
+  padding: 10px;
+  border-radius: 8px;
+  font-size: large;
+  background-color: var(--container-color);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
