@@ -1,4 +1,5 @@
 import { currentUser } from './auth.js';
+import { initLightbox } from './lightbox.js';
 import {
   saveFeedback, getFeedbacks, vote, deleteMyFeedback, errorText,
 } from './api.js';
@@ -199,6 +200,7 @@ export function initListeners() {
     initForm(stars);
   }
 
+  initLightbox();
   loadFeedbacks();
   document.addEventListener('auth-changed', loadFeedbacks);
 }

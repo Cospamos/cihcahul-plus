@@ -295,3 +295,49 @@ header .text_info p {
   border: 1px solid var(--color-variation);
   color: var(--secondary-text-color);
 }
+
+/* --- screenshot preview (lightbox) --- */
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 12, 16, .92);
+}
+.lightbox.open { display: flex; }
+
+.lightbox .lb_img {
+  max-width: min(92vw, 1100px);
+  max-height: 86vh;
+  object-fit: contain;
+  border-radius: 10px;
+  background: var(--container-color);
+}
+
+.lightbox button {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  border-radius: 100%;
+  background: rgba(255, 255, 255, .12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+}
+.lightbox .lb_close { top: 18px; right: 18px; }
+.lightbox .lb_prev { left: 18px; top: 50%; transform: translateY(-50%); }
+.lightbox .lb_next { right: 18px; top: 50%; transform: translateY(-50%); }
+.lightbox .lb_counter {
+  position: absolute;
+  bottom: 18px;
+  color: var(--secondary-text-color);
+}
+
+@media (max-width: 600px) {
+  .lightbox .lb_nav { top: auto; bottom: 14px; transform: none; }
+  .lightbox .lb_prev { left: 18px; }
+  .lightbox .lb_next { right: 18px; }
+}
