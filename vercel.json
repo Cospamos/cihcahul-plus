@@ -2,7 +2,7 @@
   "outputDirectory": "frontend",
   "cleanUrls": true,
   "rewrites": [
-    { "source": "/((?!api/|assets/|scripts/|templates/|index\.css).*)", "destination": "/index.html" }
+    { "source": "/((?!api/|assets/|scripts/|templates/|index.css).*)", "destination": "/index.html" }
   ],
   "headers": [
     {
