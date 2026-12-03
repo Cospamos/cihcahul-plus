@@ -48,6 +48,13 @@ class MainActivity : FlutterActivity() {
                     showNotification(title, text, delay)
 
                     result.success(null)
+                } else if (call.method == "updateWidgetData") {
+                    val json = call.argument<String>("json")
+                    if (json != null) {
+                        LessonSnapshot.save(this, json)
+                        WidgetUpdater.updateAll(this)
+                    }
+                    result.success(null)
                 } else if (call.method == "canScheduleExactAlarms") {
                     val alarmManager = getSystemService(ALARM_SERVICE) as AlarmManager
                     result.success(alarmManager.canScheduleExactAlarms())

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_label">Lecții Cihcahul+</string>
+    <string name="widget_description">Lecția curentă și cea următoare</string>
+    <string name="widget_open_app">Deschide Cihcahul+</string>
+    <string name="tile_now_label">Lecția curentă</string>
+    <string name="tile_next_label">Lecția următoare</string>
+</resources>

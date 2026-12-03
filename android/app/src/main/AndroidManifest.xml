@@ -4,6 +4,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <!-- Needed to launch the system installer for the APK downloaded by
          the in-app update check. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
@@ -56,6 +57,53 @@
             android:name="com.dexterous.flutterlocalnotifications.FlutterLocalNotificationsReceiver"
             android:exported="false" />
         <receiver android:name=".NotificationReceiver" android:exported="false"/>
+
+        <!-- Home-screen widget with the current and next lesson. -->
+        <receiver
+            android:name=".LessonWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/lesson_widget_info"/>
+        </receiver>
+
+        <!-- Alarm ticks (lesson start/end, midnight) and events that change what "now" means. -->
+        <receiver android:name=".WidgetUpdateReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="com.constinox.cihcahul_plus.WIDGET_TICK"/>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.TIME_SET"/>
+                <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
+                <action android:name="android.intent.action.DATE_CHANGED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+            </intent-filter>
+        </receiver>
+
+        <!-- Quick-settings tiles: the notification shade, also reachable from the lock screen. -->
+        <service
+            android:name=".NowTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_now"
+            android:label="@string/tile_now_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+        </service>
+        <service
+            android:name=".NextTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_next"
+            android:label="@string/tile_next_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+        </service>
         <!-- TODO: delete this if i don't need this -->
         <!-- <receiver android:name=".MidnightReceiver" android:enabled="true" android:exported="true" /> -->
     </application>

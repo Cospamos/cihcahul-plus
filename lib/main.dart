@@ -6,6 +6,7 @@ import 'package:cihcahul_plus/core/services/notification_handler.dart';
 import 'package:cihcahul_plus/core/services/reactive_store.dart';
 import 'package:cihcahul_plus/core/services/timetable_processor.dart';
 import 'package:cihcahul_plus/core/services/update_service.dart';
+import 'package:cihcahul_plus/core/services/widget_sync_service.dart';
 import 'package:cihcahul_plus/core/utils/converter.dart';
 import 'package:cihcahul_plus/core/utils/logger.dart';
 import 'package:cihcahul_plus/ui/templates/TimetableTemplate/timetable_template.dart';
@@ -156,6 +157,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    // Without this, didChangeAppLifecycleState below never fires, so settings were
+    // only saved when leaving with the Back button, never on Home / app switch.
+    WidgetsBinding.instance.addObserver(this);
     settingsToggle = ReactiveStore.createAndGet(
       name: 'settings_toggle',
       value: false,
@@ -176,6 +180,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     });
 
     _init();
+    WidgetSyncService.sync();
     _checkClassroomChange();
     _checkForUpdate();
   }
@@ -259,6 +264,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       case AppLifecycleState.hidden:
       case AppLifecycleState.paused:
         ReactiveStore.save();
+        // Settings may have changed while the app was open: refresh the widget.
+        WidgetSyncService.sync();
         break;
 
       case AppLifecycleState.detached:

@@ -289,6 +289,27 @@ class L10n {
       'ru': 'Не удалось загрузить обновление. Попробуйте позже.',
       'en': 'The update could not be downloaded. Please try again later.',
     },
+    // Home-screen widget and quick-settings tiles. The native side only
+    // renders what Dart sends, so every visible word is translated here.
+    'widget_now': {'ro': 'Acum', 'ru': 'Сейчас', 'en': 'Now'},
+    'widget_next': {'ro': 'Urmează', 'ru': 'Дальше', 'en': 'Next'},
+    'widget_break': {'ro': 'Pauza', 'ru': 'Перемена', 'en': 'Break'},
+    'widget_not_started': {
+      'ro': 'Lecțiile nu au început',
+      'ru': 'Уроки ещё не начались',
+      'en': 'Lessons have not started',
+    },
+    'widget_no_more_today': {
+      'ro': 'Lecțiile s-au terminat azi',
+      'ru': 'Уроки на сегодня закончились',
+      'en': 'Lessons are over for today',
+    },
+    'widget_no_lessons': {
+      'ro': 'Nu sunt lecții azi',
+      'ru': 'Сегодня уроков нет',
+      'en': 'No lessons today',
+    },
+    'widget_room': {'ro': 'Sala', 'ru': 'Каб.', 'en': 'Room'},
     'classroom_not_found': {
       'ro':
           'Clasa salvata ({old}) nu a mai fost gasita. Va rugam alegeti clasa din nou in Setari.',

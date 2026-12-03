@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_label">Уроки Cihcahul+</string>
+    <string name="widget_description">Текущий и следующий урок</string>
+    <string name="widget_open_app">Открыть Cihcahul+</string>
+    <string name="tile_now_label">Урок сейчас</string>
+    <string name="tile_next_label">Следующий урок</string>
+</resources>
