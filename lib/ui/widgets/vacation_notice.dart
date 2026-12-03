@@ -19,3 +19,21 @@ Widget vacationNotice(BuildContext context) {
     ),
   );
 }
+
+/// Shown when the timetable could not be built (no data for this entry),
+/// as opposed to [vacationNotice] which implies a real break.
+Widget noScheduleNotice(BuildContext context) {
+  Variable? navSelected = ReactiveStore.get("nav_selected");
+
+  return Padding(
+    padding: EdgeInsets.only(top: (navSelected?.get() == 0) ? 235 : 0),
+    child: Center(
+      child: Text(
+        L10n.tr("no_schedule"),
+        style: context.theme.textTheme.bodyLarge!.copyWith(
+          color: context.theme.textSecondary,
+        ),
+      ),
+    ),
+  );
+}

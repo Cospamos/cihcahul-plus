@@ -53,7 +53,7 @@ class _TimetableContainerState extends State<TimetableContainer> {
               return Center(child: CircularProgressIndicator());
             }
             if (snapshot.hasError) {
-              return vacationNotice(context);
+              return noScheduleNotice(context);
             }
             if (!snapshot.hasData || snapshot.data!.isEmpty) {
               return Padding(
@@ -342,7 +342,7 @@ class _DayPageState extends State<DayPage> with AutomaticKeepAliveClientMixin {
     super.build(context);
 
     if (_hasError) {
-      return vacationNotice(context);
+      return noScheduleNotice(context);
     }
 
     if (_data == null) {

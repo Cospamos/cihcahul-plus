@@ -16,12 +16,25 @@ class TimetableTemplate extends StatefulWidget {
   State<TimetableTemplate> createState() => _TimetableTemplateState();
 }
 
-class _TimetableTemplateState extends State<TimetableTemplate> {
+class _TimetableTemplateState extends State<TimetableTemplate>
+    with WidgetsBindingObserver {
   final startNavPos = 280;
   final startHeadPos = 160;
   final ScrollController _controller = ScrollController();
-  final ValueNotifier<double> navTop = ValueNotifier(280);
-  final ValueNotifier<double> headerTop = ValueNotifier(160);
+  // Nav/header positions are always derived from the actual scroll offset
+  // (never stored), so they cannot drift out of sync after the app is
+  // resumed or the scroll view is rebuilt.
+  final ValueNotifier<int> _layoutTick = ValueNotifier(0);
+
+  double get _offset => _controller.hasClients ? _controller.offset : 0.0;
+  double get _navTopPos =>
+      (startNavPos - _offset).clamp(0.0, startNavPos.toDouble());
+  double get _headerTopPos => startHeadPos - _offset;
+
+  void _normalizeLayout() {
+    if (mounted) _layoutTick.value++;
+  }
+
   late final Variable? _navVar;
   final bool _autoDaySwitch =
       ReactiveStore.get("auto_day_switch")?.get() ?? false;
@@ -30,17 +43,9 @@ class _TimetableTemplateState extends State<TimetableTemplate> {
   @override
   void initState() {
     super.initState();
-    _controller.addListener(() {
-      final scroll = _controller.offset;
-      final nav = startNavPos - scroll;
-      if (navTop.value != (nav < 0 ? 0.0 : nav)) {
-        navTop.value = nav < 0 ? 0.0 : nav;
-      }
-      final header = startHeadPos - scroll;
-      if (headerTop.value != header) {
-        headerTop.value = header;
-      }
-    });
+    WidgetsBinding.instance.addObserver(this);
+    _controller.addListener(_normalizeLayout);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _normalizeLayout());
 
     _navVar =
         ReactiveStore.get('nav_selected') ??
@@ -57,10 +62,22 @@ class _TimetableTemplateState extends State<TimetableTemplate> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _normalizeLayout();
+      WidgetsBinding.instance.addPostFrameCallback((_) => _normalizeLayout());
+    }
+  }
+
+  @override
+  void didChangeMetrics() => _normalizeLayout();
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _controller.removeListener(_normalizeLayout);
     _controller.dispose();
-    navTop.dispose();
-    headerTop.dispose();
+    _layoutTick.dispose();
     super.dispose();
   }
 
@@ -105,8 +122,7 @@ class _TimetableTemplateState extends State<TimetableTemplate> {
                       duration: const Duration(milliseconds: 300),
                       curve: Curves.easeOutCubic,
                     );
-                    navTop.value = startNavPos.toDouble();
-                    headerTop.value = startHeadPos.toDouble();
+                    _normalizeLayout();
                   }
                 });
               },
@@ -152,8 +168,7 @@ class _TimetableTemplateState extends State<TimetableTemplate> {
                                 ) {
                                   if (_controller.hasClients) {
                                     _controller.jumpTo(0);
-                                    navTop.value = startNavPos.toDouble();
-                                    headerTop.value = startHeadPos.toDouble();
+                                    _normalizeLayout();
                                   }
                                 });
                               },
@@ -175,8 +190,8 @@ class _TimetableTemplateState extends State<TimetableTemplate> {
                 ),
               ),
             ),
-            ValueListenableBuilder<double>(
-              valueListenable: navTop,
+            ValueListenableBuilder<int>(
+              valueListenable: _layoutTick,
               child: NavPanel(
                 onTabChanged: () {
                   if (_controller.hasClients) {
@@ -185,22 +200,28 @@ class _TimetableTemplateState extends State<TimetableTemplate> {
                       duration: const Duration(milliseconds: 320),
                       curve: Curves.easeInOutCubicEmphasized,
                     );
-                    final double newNav = startNavPos - 0;
-                    navTop.value = newNav < 0 ? 0.0 : newNav;
-                    final double newHeader = startHeadPos - 0;
-                    headerTop.value = newHeader < 0 ? 0.0 : newHeader;
                   }
                 },
               ),
-              builder: (_, top, child) {
-                return Positioned(top: top, left: 0, right: 0, child: child!);
+              builder: (_, _, child) {
+                return Positioned(
+                  top: _navTopPos,
+                  left: 0,
+                  right: 0,
+                  child: child!,
+                );
               },
             ),
-            ValueListenableBuilder<double>(
-              valueListenable: headerTop,
+            ValueListenableBuilder<int>(
+              valueListenable: _layoutTick,
               child: headerContentContainer(context),
-              builder: (_, top, child) {
-                return Positioned(top: top, left: 0, right: 0, child: child!);
+              builder: (_, _, child) {
+                return Positioned(
+                  top: _headerTopPos,
+                  left: 0,
+                  right: 0,
+                  child: child!,
+                );
               },
             ),
           ],

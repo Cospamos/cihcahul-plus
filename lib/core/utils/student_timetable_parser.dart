@@ -68,7 +68,9 @@ class StudentTimetableParser {
       if (!classIds.contains(classId)) continue;
 
       final days = _getDaysFromMask(card['days'] ?? '00000');
-      final startPeriod = card['period'].toString();
+      final startPeriod = (card['period'] ?? '').toString();
+      // Unplaced cards (no period/days yet) are not part of the schedule.
+      if (int.tryParse(startPeriod) == null) continue;
       final duration = int.tryParse(lesson['durationperiods'].toString()) ?? 1;
 
       final subject = _subjects[lesson['subjectid']] ?? '???';
@@ -232,4 +234,4 @@ class StudentTimetableParser {
     if (value == null) return [];
     return [value];
   }
-}
+}

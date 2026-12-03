@@ -45,6 +45,11 @@ class L10n {
     'nav_week': {'ro': 'Toate zilele', 'ru': 'Все дни', 'en': 'All days'},
 
     'vacation_notice': {'ro': 'Vacanță', 'ru': 'Каникулы', 'en': 'Vacation'},
+    'no_schedule': {
+      'ro': 'Orarul nu este disponibil',
+      'ru': 'График недоступен',
+      'en': 'Schedule not available',
+    },
     'no_data_found': {
       'ro': 'Datele nu au fost regăsite',
       'ru': 'Данные не найдены',
