@@ -1,8 +1,8 @@
+![Cihcahul Plus](docs/cihcahul-plus-feature-graphic-ro.png)
+
 # Cihcahul Plus
 
 A mobile app for students of Colegiul Iulia Hasdeu in Cahul. It turns the official class schedule, a zoomable table, into a simple day-by-day feed you can scroll on your phone.
-
-![Screenshot](docs/screenshot.png)
 
 ## Why
 
