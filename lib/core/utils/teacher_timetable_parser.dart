@@ -1,6 +1,7 @@
 import 'dart:convert';
 import '../models/timetable_entry.dart';
 import '../models/timetable_day.dart';
+import 'package:cihcahul_plus/core/utils/period_time.dart';
 
 class TeacherTimetableParser {
   final Map<String, dynamic> data;
@@ -11,7 +12,7 @@ class TeacherTimetableParser {
   late final Map<String, String> _classrooms;
   late final Map<String, String> _classes;
   late final Map<String, String> _teachers;
-  late final Map<String, String> _periodTime;
+  late final Map<String, dynamic> _periods; // id -> periods row
 
   TeacherTimetableParser(String jsonString, {required this.teacherId})
     : data = json.decode(jsonString),
@@ -29,10 +30,9 @@ class TeacherTimetableParser {
 
     _teachers = _makeTeacherDict();
 
-    _periodTime = {};
-    for (var p in _tables['periods']?['data_rows'] ?? []) {
-      _periodTime[p['id']] = '${p['starttime']}-${p['endtime']}';
-    }
+    _periods = {
+      for (var p in _tables['periods']?['data_rows'] ?? []) p['id']: p,
+    };
   }
 
   Map<String, String> _makeTeacherDict() {
@@ -84,8 +84,6 @@ class TeacherTimetableParser {
       );
       final weeksCode = card['weeks'] ?? '11';
 
-      final timeInterval = _calculateTimeInterval(startPeriod, duration);
-
       final classroomStr = classroomsStr
           .split(', ')
           .firstWhere(
@@ -104,10 +102,10 @@ class TeacherTimetableParser {
         'classroom': classroom,
         'weeks': weeks,
         'group': group,
-        'time_interval': timeInterval,
       };
 
       for (var day in days) {
+        final timeInterval = _calculateTimeInterval(startPeriod, duration, day);
         timetableByTime.putIfAbsent(day, () => {});
         timetableByTime[day]!.putIfAbsent(timeInterval, () => []);
         timetableByTime[day]![timeInterval]!.add(entry);
@@ -189,10 +187,11 @@ class TeacherTimetableParser {
     return {'11': 0, '01': 1, '10': 2}[code] ?? 0;
   }
 
-  String _calculateTimeInterval(String startPeriod, int duration) {
-    final startTime = _periodTime[startPeriod]?.split('-')[0] ?? '??:??';
-    final endPeriodId = (int.parse(startPeriod) + duration - 1).toString();
-    final endTime = _periodTime[endPeriodId]?.split('-')[1] ?? '??:??';
+  String _calculateTimeInterval(String startPeriod, int duration, String day) {
+    final first = _periods[startPeriod];
+    final last = _periods[(int.parse(startPeriod) + duration - 1).toString()];
+    final startTime = first == null ? '??:??' : periodTimeOn(first, day).start;
+    final endTime = last == null ? '??:??' : periodTimeOn(last, day).end;
     return '$startTime-$endTime';
   }
 

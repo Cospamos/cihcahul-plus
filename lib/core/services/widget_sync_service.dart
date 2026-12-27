@@ -1,11 +1,13 @@
 import 'dart:convert';
 
+import 'package:cihcahul_plus/core/api/edupage_remote_datasource.dart';
 import 'package:cihcahul_plus/core/models/timetable_day.dart';
 import 'package:cihcahul_plus/core/services/localization_service.dart';
 import 'package:cihcahul_plus/core/services/reactive_store.dart';
 import 'package:cihcahul_plus/core/services/timetable_service.dart';
 import 'package:cihcahul_plus/core/utils/converter.dart';
 import 'package:cihcahul_plus/core/utils/logger.dart';
+import 'package:cihcahul_plus/core/utils/short_schedule.dart';
 import 'package:flutter/services.dart';
 import 'package:week_number/iso.dart';
 
@@ -38,8 +40,10 @@ class WidgetSyncService {
     final type = ReactiveStore.get("timetable_type")?.get();
     final isTeacher = type == "teacher";
     final List<TimetableDay> days = isTeacher
-        ? await TimetableService().getTeacherTimetableFronApi()
-        : await TimetableService().getStudentTimetableFromApi();
+        ? await TimetableService().getTeacherTimetableFronApi(regularBells: true)
+        : await TimetableService().getStudentTimetableFromApi(regularBells: true);
+    // The horizon spans several weeks, so bells are picked per date below.
+    final bells = ShortSchedule(await fetchTimetableJson());
 
     final shownGroup = ReactiveStore.get("show_group")?.get();
     final studentLanguage = ReactiveStore.get("student_language")?.get();
@@ -58,7 +62,7 @@ class WidgetSyncService {
       // Same rule as Getter.getWeekParity, evaluated for the lesson's own date.
       final parity = date.weekNumber % 2 == 1 ? 2 : 1;
 
-      for (final slot in days[weekday].slots.entries) {
+      for (final slot in bells.apply(days[weekday], date).slots.entries) {
         final matches = <MapEntry<String, dynamic>>[];
         for (final lesson in slot.value.entries) {
           final entry = lesson.value;

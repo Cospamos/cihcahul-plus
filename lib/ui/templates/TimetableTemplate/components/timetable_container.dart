@@ -8,6 +8,7 @@ import 'package:cihcahul_plus/core/services/timetable_processor.dart';
 import 'package:cihcahul_plus/core/themes/app_themes.dart';
 import 'package:cihcahul_plus/core/utils/converter.dart';
 import 'package:cihcahul_plus/core/utils/getter.dart';
+import 'package:cihcahul_plus/core/utils/short_schedule.dart';
 import 'package:cihcahul_plus/ui/templates/TimetableTemplate/common/lesson_container.dart';
 import 'package:cihcahul_plus/ui/widgets/headinfo_container.dart';
 import 'package:cihcahul_plus/ui/widgets/vacation_notice.dart';
@@ -274,10 +275,16 @@ class _TimetableContainerByDayState extends State<TimetableContainerByDay> {
                   )!;
               v.set(parity);
               final normalizedDayIdx = dayIdx.clamp(0, _daysInWeek - 1);
+              final monday = ShortSchedule.mondayOf(DateTime.now());
               return DayPage(
                 key: ValueKey(normalizedDayIdx),
                 dayIdx: normalizedDayIdx,
                 parity: parity,
+                weekOf: DateTime(
+                  monday.year,
+                  monday.month,
+                  monday.day + offset * 7,
+                ),
               );
             },
           ),
@@ -290,7 +297,13 @@ class _TimetableContainerByDayState extends State<TimetableContainerByDay> {
 class DayPage extends StatefulWidget {
   final int dayIdx;
   final int parity;
-  const DayPage({super.key, required this.dayIdx, required this.parity});
+  final DateTime weekOf;
+  const DayPage({
+    super.key,
+    required this.dayIdx,
+    required this.parity,
+    required this.weekOf,
+  });
 
   @override
   State<DayPage> createState() => _DayPageState();
@@ -299,7 +312,6 @@ class DayPage extends StatefulWidget {
 class _DayPageState extends State<DayPage> with AutomaticKeepAliveClientMixin {
   List<List<List<String>>>? _data;
   bool _hasError = false;
-  late Future<List<List<List<String>>>> _future;
 
   @override
   bool get wantKeepAlive => true;
@@ -307,6 +319,17 @@ class _DayPageState extends State<DayPage> with AutomaticKeepAliveClientMixin {
   @override
   void initState() {
     super.initState();
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(DayPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.weekOf != widget.weekOf) _load();
+  }
+
+  void _load() {
+    final weekOf = widget.weekOf;
     final timetableType =
         ReactiveStore.get("timetable_type") ??
         ReactiveStore.createAndGet(
@@ -314,15 +337,19 @@ class _DayPageState extends State<DayPage> with AutomaticKeepAliveClientMixin {
           value: "student",
           toSave: true,
         );
-    if (timetableType!.get() == "student") {
-      _future = TimetableProcessor().parseStudentTimetableByDay(widget.dayIdx);
-    } else if (timetableType.get() == "teacher") {
-      _future = TimetableProcessor().parseTeacherTimetableByDay(widget.dayIdx);
-    }
+    final future = timetableType!.get() == "teacher"
+        ? TimetableProcessor().parseTeacherTimetableByDay(
+            widget.dayIdx,
+            weekOf: weekOf,
+          )
+        : TimetableProcessor().parseStudentTimetableByDay(
+            widget.dayIdx,
+            weekOf: weekOf,
+          );
 
-    _future
+    future
         .then((data) {
-          if (mounted) {
+          if (mounted && weekOf == widget.weekOf) {
             setState(() {
               _data = data;
             });

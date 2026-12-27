@@ -144,9 +144,12 @@ class TimetableProcessor {
   }
 
   Future<List<List<List<String>>>> parseTeacherTimetableByDay(
-    int dayIdx,
-  ) async {
-    final days = await TimetableService().getTeacherTimetableFronApi();
+    int dayIdx, {
+    DateTime? weekOf,
+  }) async {
+    final days = await TimetableService().getTeacherTimetableFronApi(
+      weekOf: weekOf,
+    );
     _assignImages("teacher", days);
     final day = days[dayIdx].slots;
     List<List<List<String>>> lessons = [];
@@ -171,9 +174,12 @@ class TimetableProcessor {
   }
 
   Future<List<List<List<String>>>> parseStudentTimetableByDay(
-    int dayIdx,
-  ) async {
-    final days = await TimetableService().getStudentTimetableFromApi();
+    int dayIdx, {
+    DateTime? weekOf,
+  }) async {
+    final days = await TimetableService().getStudentTimetableFromApi(
+      weekOf: weekOf,
+    );
     _assignImages("student", days);
     List<List<List<String>>> timeIntervalList = [];
     final lessons = days[dayIdx].slots;
